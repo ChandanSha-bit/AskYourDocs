@@ -7,8 +7,10 @@ COPY package*.json ./
 COPY backend/package*.json ./backend/
 COPY frontend/package*.json ./frontend/
 
-# Install dependencies
-RUN npm install
+# Install root, backend, and frontend dependencies
+RUN npm install \
+    && npm install --prefix backend --legacy-peer-deps \
+    && npm install --prefix frontend --legacy-peer-deps
 
 # Copy application source code
 COPY . .

@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import { isPlaceholderValue } from '../utils/credentials.js';
 
 const currentDir = typeof __dirname !== 'undefined' ? __dirname : process.cwd();
 
@@ -61,7 +62,8 @@ export function validateEnv(): { isValid: boolean; missingVars: string[] } {
 
   for (const key of REQUIRED_ENV_VARS) {
     const val = process.env[key];
-    const isLoaded = Boolean(val && val.trim() !== '');
+    // Placeholder values shipped in .env.example (e.g. "gsk_your_...") count as missing.
+    const isLoaded = !isPlaceholderValue(val);
     if (isLoaded) {
       console.log(`  ✓ ${key} loaded`);
     } else {

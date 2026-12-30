@@ -44,7 +44,8 @@ export class ChatController {
         return;
       }
 
-      res.setHeader('Content-Type', 'text/event-stream');
+      // The stream is newline-delimited JSON (NDJSON), not SSE.
+      res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader('Connection', 'keep-alive');
       res.setHeader('X-Accel-Buffering', 'no');

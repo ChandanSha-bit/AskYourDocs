@@ -122,6 +122,7 @@ export const DocumentUploadModal: React.FC = () => {
               multiple
               accept=".pdf,.txt,.md,.markdown,.html,.htm,.docx"
               onChange={onFileSelect}
+              onClick={(e) => e.stopPropagation()}
               className="hidden"
             />
             <div className="w-11 h-11 rounded-xl bg-surface border border-cream-300 flex items-center justify-center mx-auto mb-3">

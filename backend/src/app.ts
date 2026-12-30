@@ -42,11 +42,18 @@ export function createApp(): { app: Application; pineconeService: PineconeServic
 
   app.use(cors({
     origin: (origin, callback) => {
+      // Non-browser clients (curl, health checks) send no Origin header.
       if (!origin) return callback(null, true);
-      if (config.nodeEnv === 'development' || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+      if (
+        config.nodeEnv === 'development' ||
+        allowedOrigins.includes(origin) ||
+        allowedOrigins.includes('*')
+      ) {
         return callback(null, true);
       }
-      return callback(null, true); // Permissive CORS fallback for production deployment
+      // Reject unknown origins by omitting the CORS headers instead of failing
+      // the request, so same-origin and server-to-server calls still work.
+      return callback(null, false);
     },
     credentials: true,
   }));
@@ -85,9 +92,16 @@ export function createApp(): { app: Application; pineconeService: PineconeServic
   app.use('/api', createHealthRouter(healthController));
   app.use('/api', createDocumentsRouter(documentsController));
 
-  // Serve frontend build static files if present
-  const frontendDistPath = path.resolve(process.cwd(), '../frontend/dist');
-  if (fs.existsSync(frontendDistPath)) {
+  // Serve frontend build static files if present. Check both the module-relative
+  // location and the current working directory so it works whether the server
+  // is started from the repo root, from backend/, or from backend/dist/.
+  const frontendDistCandidates = [
+    path.resolve(__dirname, '../../frontend/dist'),
+    path.resolve(process.cwd(), '../frontend/dist'),
+    path.resolve(process.cwd(), 'frontend/dist'),
+  ];
+  const frontendDistPath = frontendDistCandidates.find((candidate) => fs.existsSync(candidate));
+  if (frontendDistPath) {
     app.use(express.static(frontendDistPath));
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api') || req.path.startsWith('/health')) return next();

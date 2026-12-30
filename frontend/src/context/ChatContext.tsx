@@ -41,12 +41,22 @@ interface ChatContextType {
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
 
+const DOCUMENTS_STORAGE_KEY = 'rag_indexed_documents';
+
+const loadStoredDocuments = (): IndexedDocument[] => {
+  try {
+    const saved = localStorage.getItem(DOCUMENTS_STORAGE_KEY);
+    if (!saved) return [];
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
 export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [messages, setMessages] = useState<Message[]>([]);
-  const [documents, setDocuments] = useState<IndexedDocument[]>(() => {
-    const saved = localStorage.getItem('rag_indexed_documents');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [documents, setDocuments] = useState<IndexedDocument[]>(loadStoredDocuments);
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
@@ -70,7 +80,11 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    localStorage.setItem('rag_indexed_documents', JSON.stringify(documents));
+    try {
+      localStorage.setItem(DOCUMENTS_STORAGE_KEY, JSON.stringify(documents));
+    } catch {
+      /* ignore storage access errors */
+    }
   }, [documents]);
 
   const refreshHealth = async () => {
